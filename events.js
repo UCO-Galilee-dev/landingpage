@@ -58,6 +58,90 @@ var EVENTS = [
     row.push(field); rows.push(row);
     return rows;
   }
+  /* ---- calendar ---- */
+  var SITE = 'https://uco-galilee-dev.github.io/landingpage/';
+  var TZ = 'Asia/Jerusalem';
+  function latinDigits(t) {
+    return String(t || '').replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x660; })
+                          .replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x6F0; });
+  }
+  function clean(t) {                       // drop [placeholders] like [الوقت]
+    return String(t || '').replace(/\[[^\]]*\]/g, '').replace(/^[\s·,،\-–]+|[\s·,،\-–]+$/g, '').trim();
+  }
+  /* "19:30", "7 - 9 PM", "18:00–20:00", "٧ مساءً" -> {sh,sm,eh,em}; null = no time (all-day) */
+  function parseTime(t) {
+    t = latinDigits(clean(t)).toLowerCase();
+    var nums = t.match(/\d{1,2}(?::\d{2})?/g);
+    if (!nums) return null;
+    var pm = /pm|مساء|ليل|(^|\s)م(\s|$)/.test(t), am = /am|صباح|(^|\s)ص(\s|$)/.test(t);
+    function hm(x) { var p = x.split(':'); return { h: +p[0], m: +(p[1] || 0) }; }
+    var a = hm(nums[0]), b = nums[1] ? hm(nums[1]) : null;
+    function fix(x) {
+      if (pm && x.h < 12) x.h += 12;
+      else if (!pm && !am && x.h >= 1 && x.h < 8) x.h += 12;   // "7 - 9" with no AM/PM: evening
+      return x;
+    }
+    a = fix(a); if (b) b = fix(b);
+    if (a.h > 23 || a.m > 59) return null;
+    if (!b || b.h > 23 || b.m > 59 || (b.h * 60 + b.m) <= (a.h * 60 + a.m)) b = { h: Math.min(a.h + 2, 23), m: a.h + 2 > 23 ? 59 : a.m };
+    return { sh: a.h, sm: a.m, eh: b.h, em: b.m };
+  }
+  function tzOffsetMin(ts) {                // minutes Israel is ahead of UTC at instant ts
+    var f = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    var p = {}; f.formatToParts(new Date(ts)).forEach(function (x) { p[x.type] = x.value; });
+    return (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ts) / 60000;
+  }
+  function israelToUTC(y, mo, d, h, mi) {
+    var guess = Date.UTC(y, mo - 1, d, h, mi), t = guess - tzOffsetMin(guess) * 60000;
+    var o2 = tzOffsetMin(t); return new Date(guess - o2 * 60000);
+  }
+  function stamp(dt) { return dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+  function ymd(y, m, d) { return y + ('0' + m).slice(-2) + ('0' + d).slice(-2); }
+  function calTimes(e) {
+    var p = e.date.split('-').map(Number), tm = parseTime(e.time);
+    if (!tm) {
+      var nx = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1));
+      return { allDay: true, start: ymd(p[0], p[1], p[2]), end: ymd(nx.getUTCFullYear(), nx.getUTCMonth() + 1, nx.getUTCDate()) };
+    }
+    return { allDay: false, start: stamp(israelToUTC(p[0], p[1], p[2], tm.sh, tm.sm)),
+             end: stamp(israelToUTC(p[0], p[1], p[2], tm.eh, tm.em)) };
+  }
+  function googleCalUrl(e) {
+    var c = calTimes(e);
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(e.title) +
+      '&dates=' + c.start + '/' + c.end +
+      '&details=' + encodeURIComponent((e.desc ? e.desc + '\n\n' : '') + SITE) +
+      (clean(e.place) ? '&location=' + encodeURIComponent(clean(e.place)) : '') +
+      '&ctz=' + encodeURIComponent(TZ);
+  }
+  function icsText(e) {
+    var c = calTimes(e);
+    function x(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+    function fold(line) {                   // RFC 5545: max 75 octets per line
+      var out = '', cur = '', n = 0, enc = window.TextEncoder ? new TextEncoder() : null;
+      Array.from(line).forEach(function (ch) {
+        var b = enc ? enc.encode(ch).length : 3;
+        if (n + b > (out ? 74 : 75)) { out += (out ? '\r\n ' : '') + cur; cur = ''; n = 0; }
+        cur += ch; n += b;
+      });
+      return out ? out + '\r\n ' + cur : cur;
+    }
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UCO Galilee//Events//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + e.date + '-' + encodeURIComponent(e.title).replace(/%/g, '').slice(0, 40) + '@uco-galilee',
+      'DTSTAMP:' + stamp(new Date()),
+      c.allDay ? 'DTSTART;VALUE=DATE:' + c.start : 'DTSTART:' + c.start,
+      c.allDay ? 'DTEND;VALUE=DATE:' + c.end : 'DTEND:' + c.end,
+      'SUMMARY:' + x(e.title),
+      'DESCRIPTION:' + x((e.desc ? e.desc + '\n\n' : '') + SITE),
+      'URL:' + SITE];
+    if (clean(e.place)) L.push('LOCATION:' + x(clean(e.place)));
+    L.push('END:VEVENT', 'END:VCALENDAR');
+    return L.map(fold).join('\r\n') + '\r\n';
+  }
+
   function parseDate(s) {
     s = String(s || '').trim();
     var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -109,6 +193,8 @@ var EVENTS = [
       root.innerHTML = '<p style="color:#4d493f;font-size:17px">لا توجد فعاليات مجدولة حاليًا — تابعونا على إنستغرام لمعرفة الجديد.</p>';
       return;
     }
+    var icsList = [];
+    var CAL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
     var html = '';
     if (list.length > 3) {
       html += '<div class="ev-arrows">' +
@@ -123,7 +209,13 @@ var EVENTS = [
       var message = 'أريد التسجيل في فعالية «' + e.title + '» — ' + meta + '. اسمي: ';
       var action;
       if (!e.register) {
-        action = '<a class="pill outline" href="#join">ابقَ على اطّلاع</a>';
+        icsList.push(icsText(e));
+        action = '<div class="ev-cal">' +
+          '<p class="ev-steps-label">أضف إلى تقويمك:</p>' +
+          '<div class="ev-cal-row">' +
+            '<a class="ev-cal-btn" href="' + esc(googleCalUrl(e)) + '" target="_blank" rel="noopener">' + CAL_ICON + 'Google</a>' +
+            '<button type="button" class="ev-cal-btn ev-ics" data-i="' + (icsList.length - 1) + '" data-name="' + esc(e.date) + '">' + CAL_ICON + 'Apple / Outlook</button>' +
+          '</div></div>';
       } else if (e.form) {
         action = '<a class="pill primary" href="' + esc(e.form) + '" target="_blank" rel="noopener">سجّل</a>';
       } else {
@@ -173,6 +265,15 @@ var EVENTS = [
             status.textContent = 'تعذّر النسخ — انسخ الرسالة المكتوبة أدناه يدويًا.';
           }
         });
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('.ev-ics'), function (el) {
+      el.addEventListener('click', function () {
+        var blob = new Blob([icsList[+el.getAttribute('data-i')]], { type: 'text/calendar;charset=utf-8' });
+        var url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'uco-' + el.getAttribute('data-name') + '.ics';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       });
     });
     var sc = document.getElementById('ev-scroll');
