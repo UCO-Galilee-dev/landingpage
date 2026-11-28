@@ -5,7 +5,7 @@
    Paste the published-to-web CSV link of the Google Sheet here.
    Leave it '' to use the built-in fallback list below.
    =================================================================== */
-var SHEET_CSV = '';
+var SHEET_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQXDkUoOZJZCFimhErg5Y2f9-d17XM5GPWWjwogtG9bBV2_IevMvj2AbE5ZI4t2DtAJuRm6Km1UqO9f/pub?gid=0&single=true&output=csv';
 
 /* ===================================================================
    2) القائمة الاحتياطية / FALLBACK LIST
