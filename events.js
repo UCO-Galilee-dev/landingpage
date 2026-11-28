@@ -56,11 +56,14 @@ var EVENTS = [
     } else if (e.form) {
       action = '<a class="pill primary" href="' + esc(e.form) + '" target="_blank" rel="noopener">سجّل</a>';
     } else {
-      action = '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
-        '<a class="pill primary ev-chat" data-msg="' + esc(message) + '" href="' + CHAT + '" target="_blank" rel="noopener">سجّل عبر إنستغرام</a>' +
-        '<button type="button" class="pill outline ev-copy" data-msg="' + esc(message) + '" style="cursor:pointer;background:transparent">انسخ الرسالة</button></div>' +
-        '<p class="ev-status" role="status" aria-live="polite" style="margin:8px 0 0;color:#3f7d4f;font-size:13px;min-height:1.5em"></p>' +
-        '<p style="margin:4px 0 0;color:#716b60;font-size:13px;line-height:1.7">سنفتح محادثة إنستغرام. ألصق هذه الرسالة وأضف اسمك: «' + esc(message) + '»</p>';
+      action = '<div class="ev-steps">' +
+        '<p class="ev-steps-label">التسجيل بخطوتين:</p>' +
+        '<button type="button" class="ev-step s1 ev-copy" data-msg="' + esc(message) + '">' +
+          '<span class="ev-num">١</span><span class="ev-step-t">انسخ الرسالة</span></button>' +
+        '<a class="ev-step s2 ev-chat" data-msg="' + esc(message) + '" href="' + CHAT + '" target="_blank" rel="noopener">' +
+          '<span class="ev-num">٢</span><span class="ev-step-t">افتح المحادثة والصق</span></a>' +
+        '<p class="ev-status" role="status" aria-live="polite"></p>' +
+        '<p class="ev-note">الرسالة الجاهزة: «' + esc(message) + '»</p></div>';
     }
     html += '<div class="ev-card"><div class="ev-title">' + esc(e.title) + '</div>' +
       '<div class="ev-time">' + esc(dateText + ' · ' + e.time) + '</div>' +
@@ -85,10 +88,19 @@ var EVENTS = [
   }
   Array.prototype.forEach.call(root.querySelectorAll('.ev-chat, .ev-copy'), function (el) {
     el.addEventListener('click', function () {
-      var status = el.closest('.ev-card').querySelector('.ev-status');
+      var card = el.closest('.ev-card');
+      var status = card.querySelector('.ev-status');
+      var label = card.querySelector('.ev-step.s1 .ev-step-t');
       copyText(el.getAttribute('data-msg'), function (ok) {
-        status.style.color = ok ? '#3f7d4f' : '#b3402f';
-        status.textContent = ok ? 'تم نسخ الرسالة — الصقها في المحادثة' : 'تعذّر النسخ تلقائيًا — انسخ الرسالة من النص أدناه';
+        if (ok) {
+          card.classList.add('copied');
+          label.textContent = 'تم نسخ الرسالة';
+          status.className = 'ev-status ok';
+          status.textContent = 'الخطوة ٢: افتح المحادثة والصق الرسالة وأرسلها.';
+        } else {
+          status.className = 'ev-status err';
+          status.textContent = 'تعذّر النسخ — انسخ الرسالة المكتوبة أدناه يدويًا.';
+        }
       });
     });
   });
