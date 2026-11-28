@@ -49,15 +49,18 @@ var EVENTS = [
   list.forEach(function (x, i) {
     var e = x.e;
     var dateText = days[x.dt.getDay()] + ' ' + x.dt.getDate() + ' ' + months[x.dt.getMonth()];
-    var message = 'أريد التسجيل في فعالية «' + e.title + '» — ' + dateText + '، ' + e.time + '، ' + e.place;
+    var message = 'أريد التسجيل في فعالية «' + e.title + '» — ' + dateText + '، ' + e.time + '، ' + e.place + '. اسمي: ';
     var action;
     if (!e.register) {
       action = '<a class="pill outline" href="#join">ابقَ على اطّلاع</a>';
     } else if (e.form) {
       action = '<a class="pill primary" href="' + esc(e.form) + '" target="_blank" rel="noopener">سجّل</a>';
     } else {
-      action = '<a class="pill primary ev-chat" data-msg="' + esc(message) + '" href="' + CHAT + '" target="_blank" rel="noopener">سجّل عبر إنستغرام</a>' +
-        '<p style="margin:10px 0 0;color:#716b60;font-size:13px;line-height:1.7">انسخ الرسالة وألصقها في المحادثة: «' + esc(message) + '»</p>';
+      action = '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+        '<a class="pill primary ev-chat" data-msg="' + esc(message) + '" href="' + CHAT + '" target="_blank" rel="noopener">سجّل عبر إنستغرام</a>' +
+        '<button type="button" class="pill outline ev-copy" data-msg="' + esc(message) + '" style="cursor:pointer;background:transparent">انسخ الرسالة</button></div>' +
+        '<p class="ev-status" role="status" aria-live="polite" style="margin:8px 0 0;color:#3f7d4f;font-size:13px;min-height:1.5em"></p>' +
+        '<p style="margin:4px 0 0;color:#716b60;font-size:13px;line-height:1.7">سنفتح محادثة إنستغرام. ألصق هذه الرسالة وأضف اسمك: «' + esc(message) + '»</p>';
     }
     html += '<div class="ev-card"><div class="ev-title">' + esc(e.title) + '</div>' +
       '<div class="ev-time">' + esc(dateText + ' · ' + e.time) + '</div>' +
@@ -67,9 +70,26 @@ var EVENTS = [
   html += '</div>';
   root.innerHTML = html;
 
-  Array.prototype.forEach.call(root.querySelectorAll('.ev-chat'), function (a) {
-    a.addEventListener('click', function () {
-      try { navigator.clipboard.writeText(a.getAttribute('data-msg')); } catch (err) {}
+  function copyText(t, done) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
+      } catch (err) { done(false); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { done(true); }, fallback);
+    } else { fallback(); }
+  }
+  Array.prototype.forEach.call(root.querySelectorAll('.ev-chat, .ev-copy'), function (el) {
+    el.addEventListener('click', function () {
+      var status = el.closest('.ev-card').querySelector('.ev-status');
+      copyText(el.getAttribute('data-msg'), function (ok) {
+        status.style.color = ok ? '#3f7d4f' : '#b3402f';
+        status.textContent = ok ? 'تم نسخ الرسالة — الصقها في المحادثة' : 'تعذّر النسخ تلقائيًا — انسخ الرسالة من النص أدناه';
+      });
     });
   });
   var sc = document.getElementById('ev-scroll');
