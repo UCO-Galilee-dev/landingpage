@@ -35,24 +35,32 @@ a{color:#b84a1e}a:hover{color:#8f3a19}
 .pill.outline{border-color:#b84a1e;color:#b84a1e;background:transparent}.pill.outline:hover{background:#fff4e8;text-decoration:none}
 .nav a{color:#211e19;font-weight:600;font-size:15px;text-decoration:none;padding:12px 4px}.nav a:hover{color:#b84a1e}
 .eyebrow{font-family:var(--font-arabic);font-weight:600;font-size:14px;letter-spacing:0;color:#b84a1e}
+.hdr{max-width:1120px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}
+.hdr img{height:40px;display:block;width:auto}
+.nav{display:flex;flex-wrap:nowrap;gap:24px;align-items:center}
+.nav a{white-space:nowrap}
+.hero-logo{width:min(300px,70vw);height:auto;display:block;margin-top:-6px}
+@media(max-width:720px){.hdr{padding:8px 14px;gap:8px}.hdr img{height:clamp(28px,8vw,36px)}.nav{gap:clamp(6px,2.6vw,16px)}.nav a{font-size:clamp(11px,3.3vw,14px);padding:10px 2px}}
 </style>
 </head>
 <body style="margin:0">
 <div dir="rtl" class="page">
 
 <header style="border-bottom:1px solid #e2dfd8;background:#fff">
-<div style="max-width:1120px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px">
+<div class="hdr">
 
-<nav class="nav" aria-label="القائمة الرئيسية" style="display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center">
+<nav class="nav" aria-label="القائمة الرئيسية">
 <a href="#events">الفعاليات</a><a href="#about">من نحن</a><a href="#photos">الصور</a><a href="#join">تواصل معنا</a>
-</nav><a href="#top" aria-label="UCO الجليل — الصفحة الرئيسية"><img src="assets/uco-galilee-black.png" alt="UCO Galilee" style="height:40px;display:block"></a>
+</nav><a href="#top" aria-label="UCO الجليل — الصفحة الرئيسية"><img src="assets/uco-galilee-black.png" alt="UCO Galilee"></a>
 
 </div>
 </header>
 
 <section id="top" style="background:#faf9f7;padding:88px 24px 72px">
 <div style="max-width:760px;margin:0 auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px">
-<h1 style="font-family: var(--font-arabic); font-size: 50px; line-height: 1.45; letter-spacing: 0; font-weight: 700; margin: 0; width: 100%; max-width: 971px">الرسالة المسيحية في الجامعات<br>UCO Galilee</h1>
+<img src="assets/fire-mark.png" alt="" style="height:64px">
+<h1 style="font-family: var(--font-arabic); font-size: clamp(30px,8vw,50px); line-height: 1.45; letter-spacing: 0; font-weight: 700; margin: 0; width: 100%; max-width: 971px">الرسالة المسيحية في الجامعات</h1>
+<img class="hero-logo" src="assets/uco-galilee-black.png" alt="UCO Galilee">
 <p style="font-size:18px;line-height:1.8;color:#4d493f;max-width:560px;margin:0">نحن جماعة صلاة طلابية. نجتمع لنسبّح ونصلّي ونتعرّف على الله أكثر، معًا. "تعالَ وانظر"</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px">
 <a class="pill primary" href="#join">انضمّ إلينا هذا الثلاثاء</a>
