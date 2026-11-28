@@ -41,7 +41,11 @@ a{color:#b84a1e}a:hover{color:#8f3a19}
 .nav a{white-space:nowrap}
 .hero-logo{width:min(300px,70vw);height:auto;display:block;margin-top:-6px}
 @media(max-width:720px){.hdr{padding:8px 14px;gap:8px}.hdr img{height:clamp(28px,8vw,36px)}.nav{gap:clamp(6px,2.6vw,16px)}.nav a{font-size:clamp(11px,3.3vw,14px);padding:10px 2px}}
-.tl{display:block}.tl.l2{white-space:nowrap}
+.tl{display:block;white-space:nowrap}
+.hero-mark{direction:ltr;display:flex;align-items:flex-end;gap:calc(var(--uc)*.137);--uc:clamp(46px,13vw,74px)}
+.hero-mark img{display:block;width:auto}
+.hero-mark img:first-child{height:var(--uc)}
+.hero-mark img:last-child{height:calc(var(--uc)*1.496)}
 </style>
 </head>
 <body style="margin:0">
@@ -57,11 +61,10 @@ a{color:#b84a1e}a:hover{color:#8f3a19}
 </div>
 </header>
 
-<section id="top" style="background:#faf9f7;padding:88px 24px 72px">
+<section id="top" style="background:#faf9f7;padding:44px 24px 72px">
 <div style="max-width:760px;margin:0 auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px">
-<img src="assets/fire-mark.png" alt="" style="height:64px">
-<h1 style="font-family: var(--font-arabic); font-size: clamp(30px,8vw,50px); line-height: 1.45; letter-spacing: 0; font-weight: 700; margin: 0; width: 100%; max-width: 971px"><span class="tl l1">الرسالة المسيحية</span><span class="tl l2">في الجامعات</span></h1>
-<img class="hero-logo" src="assets/uco-galilee-black.png" alt="UCO Galilee">
+<div class="hero-mark" role="img" aria-label="UCO"><img src="assets/uc-mark.png" alt=""><img src="assets/fire-o.png" alt=""></div>
+<h1 style="font-family: var(--font-arabic); font-size: clamp(30px,8vw,50px); line-height: 1.45; letter-spacing: 0; font-weight: 700; margin: 0; width: 100%; max-width: 971px"><span class="tl">الرسالة المسيحية</span><span class="tl">فـــي الـــجـــامـــعــات</span></h1>
 <p style="font-size:18px;line-height:1.8;color:#4d493f;max-width:560px;margin:0">نحن جماعة صلاة طلابية. نجتمع لنسبّح ونصلّي ونتعرّف على الله أكثر، معًا. "تعالَ وانظر"</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px">
 <a class="pill primary" href="#join">انضمّ إلينا هذا الثلاثاء</a>
@@ -134,10 +137,5 @@ a{color:#b84a1e}a:hover{color:#8f3a19}
 
 </div>
 <script>(function(){var s=document.createElement('script');s.src='events.js?t='+Math.floor(Date.now()/60000);document.body.appendChild(s);})();</script>
-<script>(function(){function fit(){var a=document.querySelector('.tl.l1'),b=document.querySelector('.tl.l2');if(!a||!b)return;
-a.style.display=b.style.display='inline-block';a.style.whiteSpace='nowrap';b.style.fontSize='';
-var h=a.parentNode,fs=parseFloat(getComputedStyle(h).fontSize),wa=a.getBoundingClientRect().width,wb=b.getBoundingClientRect().width;
-b.style.fontSize=(fs*wa/wb)+'px';a.style.display=b.style.display='block';}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);window.addEventListener('load',fit);window.addEventListener('resize',fit);})();</script>
 </body>
 </html>
