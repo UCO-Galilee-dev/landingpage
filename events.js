@@ -30,7 +30,16 @@ var EVENTS = [
   var months = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
   var root = document.getElementById('events-root');
   if (!root) return;
-  function esc(t) { var d = document.createElement('div'); d.textContent = String(t == null ? '' : t); return d.innerHTML; }
+  function esc(t) {
+    return String(t == null ? '' : t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  /* only real web links may become a Register button (blocks javascript:, data:, etc.) */
+  function safeUrl(u) {
+    u = String(u || '').trim();
+    return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '';
+  }
 
   /* ---- CSV ---- */
   function parseCSV(text) {
@@ -79,7 +88,7 @@ var EVENTS = [
         time: String(r[2] || '').trim(),
         place: String(r[3] || '').trim(),
         desc: String(r[4] || '').trim(),
-        form: String(r[5] || '').trim(),
+        form: safeUrl(r[5]),
         register: truthy(r[6])
       });
     });
@@ -89,6 +98,7 @@ var EVENTS = [
   /* ---- render ---- */
   function render(EV) {
     var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    EV.forEach(function (e) { e.form = safeUrl(e.form); });
     var list = EV.map(function (e) {
       var p = e.date.split('-').map(Number);
       return { e: e, dt: new Date(p[0], p[1] - 1, p[2]) };
